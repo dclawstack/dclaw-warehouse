@@ -73,3 +73,48 @@ class ReceiptRead(Timestamped):
     status: str
     received_at: datetime | None
     lines: list[ReceiptLineRead]
+
+
+class PutawayTaskRead(Timestamped):
+    receipt_line_id: UUID
+    sku_id: UUID
+    lot_id: UUID | None
+    suggested_bin_id: UUID | None
+    assigned_bin_id: UUID | None
+    quantity: int
+    status: str
+    assigned_to: str | None
+    is_cross_dock: bool
+    is_on_hold: bool
+    notes: str | None
+
+
+class GenerateTasksRequest(BaseModel):
+    hold_line_ids: list[UUID] = Field(default_factory=list)
+
+
+class PutawayCompleteRequest(BaseModel):
+    assigned_bin_id: UUID
+    notes: str | None = None
+
+
+class PutawayHoldRequest(BaseModel):
+    notes: str | None = None
+
+
+class BinSuggestion(BaseModel):
+    bin_id: UUID
+    bin_code: str
+    zone_kind: str
+    aisle_num: int
+    capacity_units: int
+    current_load: int
+    has_same_sku: bool
+    score: int
+
+
+class SuggestBinRequest(BaseModel):
+    warehouse_id: UUID
+    sku_id: UUID
+    quantity: int = Field(gt=0)
+    cross_dock: bool = False

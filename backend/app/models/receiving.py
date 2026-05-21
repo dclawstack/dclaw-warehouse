@@ -1,13 +1,14 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
 
 ASN_STATUSES = ("pending", "in_transit", "received", "closed", "cancelled")
 RECEIPT_STATUSES = ("open", "in_progress", "closed")
+PUTAWAY_STATUSES = ("pending", "in_progress", "complete", "skipped", "on_hold")
 
 
 class ASN(Base, UUIDPKMixin, TimestampMixin):
@@ -80,3 +81,33 @@ class ReceiptLine(Base, UUIDPKMixin, TimestampMixin):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
 
     receipt: Mapped[Receipt] = relationship(back_populates="lines")
+
+
+class PutawayTask(Base, UUIDPKMixin, TimestampMixin):
+    """One putaway action queued from a receipt line. Carries the suggested
+    destination bin, the bin the worker actually placed stock in, and flags
+    for cross-dock routing and quality holds."""
+
+    __tablename__ = "putaway_tasks"
+
+    receipt_line_id: Mapped[UUID] = mapped_column(
+        ForeignKey("receipt_lines.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    sku_id: Mapped[UUID] = mapped_column(
+        ForeignKey("skus.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    lot_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("lots.id", ondelete="SET NULL"), nullable=True
+    )
+    suggested_bin_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("bins.id", ondelete="SET NULL"), nullable=True
+    )
+    assigned_bin_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("bins.id", ondelete="SET NULL"), nullable=True
+    )
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending", index=True)
+    assigned_to: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    is_cross_dock: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_on_hold: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)

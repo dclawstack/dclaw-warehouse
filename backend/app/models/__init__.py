@@ -2,7 +2,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 from app.models.inventory import InventoryLevel
 from app.models.order import Order, OrderLine
 from app.models.picking import PickList, PickListLine
-from app.models.receiving import ASN, ASNLine, Receipt, ReceiptLine
+from app.models.receiving import ASN, ASNLine, PutawayTask, Receipt, ReceiptLine
 from app.models.sku import SKU, Lot
 from app.models.warehouse import Bin, Warehouse, Zone
 
@@ -20,6 +20,7 @@ __all__ = [
     "ASNLine",
     "Receipt",
     "ReceiptLine",
+    "PutawayTask",
     "Order",
     "OrderLine",
     "PickList",
