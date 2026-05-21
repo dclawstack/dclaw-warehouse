@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import health
-from app.api.v1 import catalog, inventory, orders, picking, receiving, warehouses
+from app.api.v1 import catalog, copilot, inventory, orders, picking, receiving, warehouses
 from app.core.config import settings
 
 
@@ -34,3 +34,4 @@ app.include_router(inventory.router, prefix="/api/v1", tags=["inventory"])
 app.include_router(receiving.router, prefix="/api/v1", tags=["receiving"])
 app.include_router(orders.router, prefix="/api/v1", tags=["orders"])
 app.include_router(picking.router, prefix="/api/v1", tags=["picking"])
+app.include_router(copilot.router, prefix="/api/v1", tags=["copilot"])

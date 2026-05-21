@@ -177,6 +177,38 @@ export const orders = {
   get: (id: string) => api<Order>(`/api/v1/orders/${id}`),
 };
 
+// ─── Copilot ──────────────────────────────────────────────────────────────
+export interface CopilotSuggestion {
+  title: string;
+  rationale: string;
+}
+
+export interface CopilotChatResponse {
+  answer: string;
+  suggestions: CopilotSuggestion[];
+  provider: string;
+  model: string;
+}
+
+export interface CopilotContext {
+  warehouse_count: number;
+  open_orders: number;
+  in_progress_picklists: number;
+  pending_asns: number;
+  low_stock_skus: { code: string; total_quantity: number }[];
+  sample_open_orders: { order_number: string; status: string; priority: number }[];
+  sample_pending_asns: { reference: string; supplier_name: string }[];
+}
+
+export const copilot = {
+  chat: (message: string) =>
+    api<CopilotChatResponse>("/api/v1/copilot/chat", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+  context: () => api<CopilotContext>("/api/v1/copilot/context"),
+};
+
 export const inventory = {
   list: (params: { sku_id?: string; bin_id?: string } = {}) => {
     const q = new URLSearchParams();
