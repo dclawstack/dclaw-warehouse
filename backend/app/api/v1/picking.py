@@ -14,10 +14,17 @@ from app.models.sku import SKU
 from app.models.warehouse import Bin, Warehouse
 from app.schemas.picking import (
     PickListCreate,
+    PickListFromOrder,
+    PickListFromOrderResponse,
     PickListRead,
     PickListUpdate,
     PickRecord,
+    PickRoute,
+    RouteStop,
+    UnfulfilledLine,
 )
+from app.services.picklist_builder import allocate_from_order
+from app.services.route_optimizer import BinNode, optimize_bins
 
 router = APIRouter()
 
@@ -108,6 +115,141 @@ async def update_picklist(
         setattr(obj, k, v)
     await db.commit()
     return await _load_picklist(db, picklist_id)
+
+
+async def _bins_for_picklist(db: AsyncSession, picklist: PickList) -> dict[UUID, Bin | None]:
+    bin_ids = {l.bin_id for l in picklist.lines if l.bin_id is not None}
+    if not bin_ids:
+        return {l.id: None for l in picklist.lines}
+    rows = (await db.execute(select(Bin).where(Bin.id.in_(bin_ids)))).scalars().all()
+    by_id = {b.id: b for b in rows}
+    return {l.id: by_id.get(l.bin_id) if l.bin_id else None for l in picklist.lines}
+
+
+def _route_from_picklist(picklist: PickList, bin_by_line: dict[UUID, Bin | None]) -> PickRoute:
+    lines_with_bins = [(l, bin_by_line[l.id]) for l in picklist.lines if bin_by_line[l.id]]
+    if not lines_with_bins:
+        return PickRoute(
+            picklist_id=picklist.id,
+            total_distance=0,
+            seed_distance=0,
+            distance_saved=0,
+            iterations=0,
+            stops=[],
+        )
+    nodes = [BinNode.from_model(b) for _, b in lines_with_bins]
+    route = optimize_bins(nodes)
+    bin_to_line = {b.id: l for l, b in lines_with_bins}
+    stops: list[RouteStop] = []
+    for seq, bin_id in enumerate(route.ordered_bin_ids):
+        line = bin_to_line[bin_id]
+        bin_ = bin_by_line[line.id]
+        stops.append(
+            RouteStop(
+                sequence=seq,
+                line_id=line.id,
+                sku_id=line.sku_id,
+                bin_id=line.bin_id,
+                bin_code=bin_.code if bin_ else None,
+                aisle=bin_.aisle if bin_ else None,
+                rack=bin_.rack if bin_ else None,
+                shelf=bin_.shelf if bin_ else None,
+                quantity=line.quantity,
+            )
+        )
+    return PickRoute(
+        picklist_id=picklist.id,
+        total_distance=route.total_distance,
+        seed_distance=route.seed_distance,
+        distance_saved=route.savings,
+        iterations=route.iterations,
+        stops=stops,
+    )
+
+
+@router.get("/picklists/{picklist_id}/route", response_model=PickRoute)
+async def picklist_route(picklist_id: UUID, db: AsyncSession = Depends(get_db)) -> PickRoute:
+    picklist = await _load_picklist(db, picklist_id)
+    bin_by_line = await _bins_for_picklist(db, picklist)
+    return _route_from_picklist(picklist, bin_by_line)
+
+
+@router.post("/picklists/{picklist_id}/optimize", response_model=PickRoute)
+async def optimize_picklist(picklist_id: UUID, db: AsyncSession = Depends(get_db)) -> PickRoute:
+    picklist = await _load_picklist(db, picklist_id)
+    bin_by_line = await _bins_for_picklist(db, picklist)
+    route = _route_from_picklist(picklist, bin_by_line)
+    line_to_sequence = {stop.line_id: stop.sequence for stop in route.stops}
+    for line in picklist.lines:
+        if line.id in line_to_sequence:
+            line.sequence = line_to_sequence[line.id]
+    await db.commit()
+    return route
+
+
+@router.post(
+    "/picklists/from-order/{order_id}",
+    response_model=PickListFromOrderResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def picklist_from_order(
+    order_id: UUID,
+    payload: PickListFromOrder,
+    db: AsyncSession = Depends(get_db),
+) -> PickListFromOrderResponse:
+    stmt = select(Order).where(Order.id == order_id).options(selectinload(Order.lines))
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    if order is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
+
+    allocation = await allocate_from_order(db, order)
+    if not allocation.stops:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "No inventory available to allocate for this order",
+        )
+
+    picklist = PickList(
+        reference=payload.reference,
+        warehouse_id=order.warehouse_id,
+        order_id=order.id,
+        assigned_to=payload.assigned_to,
+        strategy=payload.strategy,
+    )
+    for stop in allocation.stops:
+        picklist.lines.append(
+            PickListLine(
+                sku_id=stop.sku_id,
+                bin_id=stop.bin_id,
+                order_line_id=stop.order_line_id,
+                quantity=stop.quantity,
+            )
+        )
+    db.add(picklist)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "PickList reference already exists")
+
+    picklist = await _load_picklist(db, picklist.id)
+    bin_by_line = await _bins_for_picklist(db, picklist)
+    route = _route_from_picklist(picklist, bin_by_line)
+    line_to_sequence = {stop.line_id: stop.sequence for stop in route.stops}
+    for line in picklist.lines:
+        if line.id in line_to_sequence:
+            line.sequence = line_to_sequence[line.id]
+    await db.commit()
+    picklist = await _load_picklist(db, picklist.id)
+
+    return PickListFromOrderResponse(
+        picklist=PickListRead.model_validate(picklist),
+        route=route,
+        unfulfilled=[
+            UnfulfilledLine(order_line_id=lid, missing_quantity=q)
+            for lid, q in allocation.unfulfilled
+        ],
+    )
 
 
 @router.post("/picklists/{picklist_id}/record", response_model=PickListRead)
