@@ -1,5 +1,5 @@
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
-from app.models.inventory import InventoryLevel
+from app.models.inventory import CycleCount, InventoryLevel
 from app.models.order import Order, OrderLine
 from app.models.picking import PickList, PickListLine
 from app.models.receiving import ASN, ASNLine, PutawayTask, Receipt, ReceiptLine
@@ -16,6 +16,7 @@ __all__ = [
     "SKU",
     "Lot",
     "InventoryLevel",
+    "CycleCount",
     "ASN",
     "ASNLine",
     "Receipt",
