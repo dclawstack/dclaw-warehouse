@@ -1,6 +1,6 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
     super(message);
@@ -17,6 +17,7 @@ async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
     },
     ...options,
   });
+  if (response.status === 204) return undefined as unknown as T;
   if (!response.ok) {
     const error = await response.text();
     throw new ApiError(`API error ${response.status}: ${error}`, response.status);
@@ -24,20 +25,170 @@ async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-export async function getHealth() {
-  return fetchJson<{ status: string }>("/health/");
-}
-
-// TODO: Add app-specific API functions here
-
-export { ApiError };
-
-// ── Generic typed fetch ──
-// Pages reference `api<T>(path, opts)` directly. Alias of fetchJson.
 export const api = fetchJson;
 
-// ── Type stubs ──
-// Permissive `any` stubs until each domain shape is locked in.
-// Tighten these to real interfaces as the app stabilizes.
-export type WarehouseAnalysis = any;
-export type ZoneLayout = any;
+// ─── Domain types ─────────────────────────────────────────────────────────
+export interface Timestamped {
+  id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Warehouse extends Timestamped {
+  code: string;
+  name: string;
+  address: string | null;
+}
+
+export interface Zone extends Timestamped {
+  warehouse_id: string;
+  code: string;
+  name: string;
+  kind: string;
+}
+
+export interface Bin extends Timestamped {
+  zone_id: string;
+  code: string;
+  aisle: string | null;
+  rack: string | null;
+  shelf: string | null;
+  position: string | null;
+  capacity_units: number;
+}
+
+export interface SKU extends Timestamped {
+  code: string;
+  name: string;
+  description: string | null;
+  unit_of_measure: string;
+  length_cm: number | null;
+  width_cm: number | null;
+  height_cm: number | null;
+  weight_g: number | null;
+  velocity_class: "A" | "B" | "C" | null;
+}
+
+export interface Lot extends Timestamped {
+  sku_id: string;
+  lot_code: string;
+  expires_at: string | null;
+}
+
+export interface InventoryLevel extends Timestamped {
+  sku_id: string;
+  bin_id: string;
+  lot_id: string | null;
+  quantity: number;
+}
+
+export interface InventorySummary {
+  sku_id: string;
+  total_quantity: number;
+  bin_count: number;
+}
+
+export interface ASNLine extends Timestamped {
+  asn_id: string;
+  sku_id: string;
+  expected_quantity: number;
+}
+
+export interface ASN extends Timestamped {
+  reference: string;
+  supplier_name: string;
+  warehouse_id: string;
+  expected_at: string | null;
+  status: string;
+  lines: ASNLine[];
+}
+
+export interface ReceiptLine extends Timestamped {
+  receipt_id: string;
+  sku_id: string;
+  lot_id: string | null;
+  bin_id: string | null;
+  quantity: number;
+}
+
+export interface Receipt extends Timestamped {
+  reference: string;
+  asn_id: string | null;
+  warehouse_id: string;
+  status: string;
+  received_at: string | null;
+  lines: ReceiptLine[];
+}
+
+export interface OrderLine extends Timestamped {
+  order_id: string;
+  sku_id: string;
+  quantity_ordered: number;
+  quantity_picked: number;
+}
+
+export interface Order extends Timestamped {
+  order_number: string;
+  warehouse_id: string;
+  customer_name: string;
+  customer_address: string | null;
+  status: string;
+  priority: number;
+  lines: OrderLine[];
+}
+
+export interface PickListLine extends Timestamped {
+  picklist_id: string;
+  order_line_id: string | null;
+  sku_id: string;
+  bin_id: string | null;
+  sequence: number;
+  quantity: number;
+  picked_quantity: number;
+}
+
+export interface PickList extends Timestamped {
+  reference: string;
+  warehouse_id: string;
+  order_id: string | null;
+  assigned_to: string | null;
+  status: string;
+  strategy: string;
+  lines: PickListLine[];
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────
+export const warehouses = {
+  list: () => api<Warehouse[]>("/api/v1/warehouses"),
+  get: (id: string) => api<Warehouse>(`/api/v1/warehouses/${id}`),
+  create: (body: Pick<Warehouse, "code" | "name"> & { address?: string | null }) =>
+    api<Warehouse>("/api/v1/warehouses", { method: "POST", body: JSON.stringify(body) }),
+};
+
+export const skus = {
+  list: () => api<SKU[]>("/api/v1/skus"),
+  create: (body: Pick<SKU, "code" | "name"> & Partial<SKU>) =>
+    api<SKU>("/api/v1/skus", { method: "POST", body: JSON.stringify(body) }),
+};
+
+export const orders = {
+  list: (status?: string) =>
+    api<Order[]>(`/api/v1/orders${status ? `?status_filter=${status}` : ""}`),
+  get: (id: string) => api<Order>(`/api/v1/orders/${id}`),
+};
+
+export const inventory = {
+  list: (params: { sku_id?: string; bin_id?: string } = {}) => {
+    const q = new URLSearchParams();
+    if (params.sku_id) q.set("sku_id", params.sku_id);
+    if (params.bin_id) q.set("bin_id", params.bin_id);
+    const qs = q.toString();
+    return api<InventoryLevel[]>(`/api/v1/inventory${qs ? `?${qs}` : ""}`);
+  },
+  summary: (skuId: string) => api<InventorySummary>(`/api/v1/inventory/summary/${skuId}`),
+  adjust: (body: { sku_id: string; bin_id: string; lot_id?: string | null; quantity_delta: number }) =>
+    api<InventoryLevel>("/api/v1/inventory/adjust", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+};

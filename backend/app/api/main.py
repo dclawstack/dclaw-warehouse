@@ -1,15 +1,15 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import settings
-from app.core.database import init_db
 from app.api.routes import health
+from app.api.v1 import catalog, inventory, orders, picking, receiving, warehouses
+from app.core.config import settings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await init_db()
     yield
 
 
@@ -28,6 +28,9 @@ app.add_middleware(
 )
 
 app.include_router(health.router, prefix="/health", tags=["health"])
-# TODO: Wire v1 routers here after creating them
-# from app.api.v1 import some_router
-# app.include_router(some_router.router, prefix="/api/v1/some", tags=["some"])
+app.include_router(warehouses.router, prefix="/api/v1", tags=["warehouses"])
+app.include_router(catalog.router, prefix="/api/v1", tags=["catalog"])
+app.include_router(inventory.router, prefix="/api/v1", tags=["inventory"])
+app.include_router(receiving.router, prefix="/api/v1", tags=["receiving"])
+app.include_router(orders.router, prefix="/api/v1", tags=["orders"])
+app.include_router(picking.router, prefix="/api/v1", tags=["picking"])

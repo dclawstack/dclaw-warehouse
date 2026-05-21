@@ -1,121 +1,105 @@
 "use client";
 
-import React, { useState } from "react";
-import { Building2, BarChart3 } from "lucide-react";
-import { api, WarehouseAnalysis, ZoneLayout } from "@/lib/api";
+import React, { useEffect, useState } from "react";
+import { Building2, Plus } from "lucide-react";
+import { warehouses, type Warehouse } from "@/lib/api";
 
 export default function DashboardPage() {
-  const [warehouseId, setWarehouseId] = useState("");
-  const [analysis, setAnalysis] = useState<WarehouseAnalysis | null>(null);
-  const [layout, setLayout] = useState<ZoneLayout[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [list, setList] = useState<Warehouse[]>([]);
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  async function handleAnalyze(e: React.FormEvent) {
-    e.preventDefault();
+  async function refresh() {
     setLoading(true);
-    setLayout(null);
     try {
-      const result = await api<WarehouseAnalysis>("/analyses", {
-        method: "POST",
-        body: JSON.stringify({ warehouse_id: warehouseId }),
-      });
-      setAnalysis(result);
-      const zones = await api<ZoneLayout[]>(`/analyses/${result.id}/layout`);
-      setLayout(zones);
-    } catch (err) {
-      console.error(err);
+      setList(await warehouses.list());
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to load warehouses");
     } finally {
       setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      await warehouses.create({ code, name });
+      setCode("");
+      setName("");
+      await refresh();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to create warehouse");
     }
   }
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b bg-white px-6 py-4 flex items-center gap-3">
-        <Building2 className="h-6 w-6" style={{ color: "#D97706" }} />
-        <h1 className="text-xl font-bold" style={{ color: "#D97706" }}>
-          DClaw Warehouse
-        </h1>
+        <Building2 className="h-6 w-6 text-indigo-600" />
+        <h1 className="text-xl font-bold text-indigo-600">DClaw Warehouse</h1>
       </header>
 
-      <section className="mx-auto max-w-2xl px-6 py-10">
-        <h2 className="mb-6 text-2xl font-semibold text-slate-800">Dashboard</h2>
+      <section className="mx-auto max-w-3xl px-6 py-10">
+        <h2 className="mb-6 text-2xl font-semibold">Warehouses</h2>
 
-        <form onSubmit={handleAnalyze} className="mb-8 rounded-xl border bg-white p-6 shadow-sm">
-          <div className="mb-6">
-            <label htmlFor="warehouse" className="mb-1 block text-sm font-medium text-slate-700">
-              Warehouse ID
-            </label>
-            <input
-              id="warehouse"
-              type="text"
-              value={warehouseId}
-              onChange={(e) => setWarehouseId(e.target.value)}
-              placeholder="WH-001"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706]"
-              required
-            />
-          </div>
-
+        <form
+          onSubmit={handleCreate}
+          className="mb-8 rounded-xl border bg-white p-6 shadow-sm grid gap-4 sm:grid-cols-[1fr_2fr_auto]"
+        >
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Code (e.g. WH-001)"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            required
+          />
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Name"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            required
+          />
           <button
             type="submit"
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-            style={{ backgroundColor: "#D97706" }}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            <BarChart3 className="h-4 w-4" />
-            {loading ? "Analyzing..." : "Analyze Layout"}
+            <Plus className="h-4 w-4" /> Create
           </button>
         </form>
 
-        {analysis && (
-          <div className="rounded-xl border bg-white p-6 shadow-sm">
-            <h3 className="mb-4 text-lg font-semibold text-slate-800">Warehouse Analysis</h3>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Picking efficiency</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900">{analysis.picking_efficiency}%</dd>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Space utilization</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900">{analysis.space_utilization}%</dd>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Bottleneck zones</dt>
-                <dd className="mt-1 text-sm text-slate-900">{analysis.bottleneck_zones.join(", ")}</dd>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Automation potential</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900">{analysis.automation_potential}</dd>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Analysis ID</dt>
-                <dd className="mt-1 text-sm font-mono text-slate-900">{analysis.id}</dd>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Created at</dt>
-                <dd className="mt-1 text-sm text-slate-900">{analysis.created_at}</dd>
-              </div>
-            </dl>
-
-            {layout && layout.length > 0 && (
-              <div className="mt-6">
-                <h4 className="mb-3 text-sm font-semibold text-slate-700">Zone Layout</h4>
-                <div className="space-y-2">
-                  {layout.map((z, i) => (
-                    <div key={i} className="flex items-center justify-between rounded-lg bg-slate-50 p-3">
-                      <div>
-                        <div className="text-sm font-medium text-slate-900">{z.zone}</div>
-                        <div className="text-xs text-slate-500">{z.description}</div>
-                      </div>
-                      <div className="text-sm font-semibold" style={{ color: "#D97706" }}>{z.utilization_percent}%</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+        {error && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            {error}
           </div>
         )}
+
+        <div className="rounded-xl border bg-white shadow-sm">
+          {loading ? (
+            <p className="p-6 text-sm text-slate-500">Loading…</p>
+          ) : list.length === 0 ? (
+            <p className="p-6 text-sm text-slate-500">No warehouses yet. Create one above.</p>
+          ) : (
+            <ul className="divide-y">
+              {list.map((w) => (
+                <li key={w.id} className="flex items-center justify-between px-6 py-4">
+                  <div>
+                    <div className="text-sm font-semibold">{w.name}</div>
+                    <div className="text-xs text-slate-500 font-mono">{w.code}</div>
+                  </div>
+                  <div className="text-xs text-slate-400">{w.id.slice(0, 8)}…</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     </main>
   );
