@@ -314,6 +314,71 @@ export const picking = {
     }),
 };
 
+// ─── Dashboard ────────────────────────────────────────────────────────────
+export interface InboundMetrics {
+  open_asns: number;
+  open_asn_units: number;
+  open_receipts: number;
+  pending_putaway_tasks: number;
+  pending_putaway_units: number;
+  cross_dock_tasks: number;
+}
+
+export interface OutboundMetrics {
+  open_orders: number;
+  open_order_units: number;
+  in_progress_picklists: number;
+  open_picks: number;
+}
+
+export interface InventoryMetrics {
+  total_skus: number;
+  skus_in_stock: number;
+  total_units_on_hand: number;
+  low_stock_skus: number;
+  low_stock_examples: { code: string; total_quantity: number }[];
+  top_skus: { code: string; total_quantity: number }[];
+}
+
+export interface ZoneFill {
+  zone_id: string;
+  zone_code: string;
+  zone_kind: string;
+  bin_count: number;
+  total_capacity: number;
+  total_load: number;
+  fill_ratio: number;
+}
+
+export interface DashboardAlerts {
+  on_hold_putaway_tasks: number;
+  cross_dock_open: number;
+  near_empty_bins: number;
+}
+
+export interface DashboardSnapshot {
+  warehouse_id: string | null;
+  warehouse_count: number;
+  inbound: InboundMetrics;
+  outbound: OutboundMetrics;
+  inventory: InventoryMetrics;
+  zones: ZoneFill[];
+  alerts: DashboardAlerts;
+}
+
+export interface CycleCount extends Timestamped {
+  warehouse_id: string;
+  bin_id: string;
+  sku_id: string;
+  lot_id: string | null;
+  expected_quantity: number;
+  counted_quantity: number;
+  variance: number;
+  status: string;
+  counted_by: string | null;
+  notes: string | null;
+}
+
 export const inventory = {
   list: (params: { sku_id?: string; bin_id?: string } = {}) => {
     const q = new URLSearchParams();
@@ -328,4 +393,32 @@ export const inventory = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  dashboard: (warehouseId?: string) =>
+    api<DashboardSnapshot>(
+      `/api/v1/inventory/dashboard${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+};
+
+export const cycleCounts = {
+  list: (statusFilter?: string) =>
+    api<CycleCount[]>(
+      `/api/v1/cycle-counts${statusFilter ? `?status_filter=${statusFilter}` : ""}`,
+    ),
+  record: (body: {
+    warehouse_id: string;
+    bin_id: string;
+    sku_id: string;
+    lot_id?: string | null;
+    counted_quantity: number;
+    counted_by?: string;
+    notes?: string;
+  }) =>
+    api<CycleCount>("/api/v1/cycle-counts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  apply: (id: string) =>
+    api<CycleCount>(`/api/v1/cycle-counts/${id}/apply`, { method: "POST" }),
+  dismiss: (id: string) =>
+    api<CycleCount>(`/api/v1/cycle-counts/${id}/dismiss`, { method: "POST" }),
 };
