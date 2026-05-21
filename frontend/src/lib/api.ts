@@ -242,6 +242,65 @@ export interface PickListFromOrderResponse {
   unfulfilled: UnfulfilledLine[];
 }
 
+// ─── Receiving + Putaway ──────────────────────────────────────────────────
+export interface PutawayTask extends Timestamped {
+  receipt_line_id: string;
+  sku_id: string;
+  lot_id: string | null;
+  suggested_bin_id: string | null;
+  assigned_bin_id: string | null;
+  quantity: number;
+  status: string;
+  assigned_to: string | null;
+  is_cross_dock: boolean;
+  is_on_hold: boolean;
+  notes: string | null;
+}
+
+export interface BinSuggestion {
+  bin_id: string;
+  bin_code: string;
+  zone_kind: string;
+  aisle_num: number;
+  capacity_units: number;
+  current_load: number;
+  has_same_sku: boolean;
+  score: number;
+}
+
+export const receiving = {
+  listReceipts: () => api<Receipt[]>("/api/v1/receipts"),
+  generateTasks: (receiptId: string, holdLineIds: string[] = []) =>
+    api<PutawayTask[]>(`/api/v1/receipts/${receiptId}/generate-tasks`, {
+      method: "POST",
+      body: JSON.stringify({ hold_line_ids: holdLineIds }),
+    }),
+  listTasks: (statusFilter?: string) => {
+    const q = statusFilter ? `?status_filter=${encodeURIComponent(statusFilter)}` : "";
+    return api<PutawayTask[]>(`/api/v1/putaway-tasks${q}`);
+  },
+  completeTask: (taskId: string, body: { assigned_bin_id: string; notes?: string }) =>
+    api<PutawayTask>(`/api/v1/putaway-tasks/${taskId}/complete`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  holdTask: (taskId: string, notes?: string) =>
+    api<PutawayTask>(`/api/v1/putaway-tasks/${taskId}/hold`, {
+      method: "POST",
+      body: JSON.stringify({ notes }),
+    }),
+  suggestBin: (body: {
+    warehouse_id: string;
+    sku_id: string;
+    quantity: number;
+    cross_dock?: boolean;
+  }) =>
+    api<BinSuggestion[]>("/api/v1/receiving/suggest-bin", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+};
+
 export const picking = {
   list: () => api<PickList[]>("/api/v1/picklists"),
   get: (id: string) => api<PickList>(`/api/v1/picklists/${id}`),
