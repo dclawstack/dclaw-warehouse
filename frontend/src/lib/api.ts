@@ -209,6 +209,52 @@ export const copilot = {
   context: () => api<CopilotContext>("/api/v1/copilot/context"),
 };
 
+// ─── Picking routes ───────────────────────────────────────────────────────
+export interface RouteStop {
+  sequence: number;
+  line_id: string;
+  sku_id: string;
+  bin_id: string | null;
+  bin_code: string | null;
+  aisle: string | null;
+  rack: string | null;
+  shelf: string | null;
+  quantity: number;
+}
+
+export interface PickRoute {
+  picklist_id: string;
+  total_distance: number;
+  seed_distance: number;
+  distance_saved: number;
+  iterations: number;
+  stops: RouteStop[];
+}
+
+export interface UnfulfilledLine {
+  order_line_id: string;
+  missing_quantity: number;
+}
+
+export interface PickListFromOrderResponse {
+  picklist: PickList;
+  route: PickRoute;
+  unfulfilled: UnfulfilledLine[];
+}
+
+export const picking = {
+  list: () => api<PickList[]>("/api/v1/picklists"),
+  get: (id: string) => api<PickList>(`/api/v1/picklists/${id}`),
+  route: (id: string) => api<PickRoute>(`/api/v1/picklists/${id}/route`),
+  optimize: (id: string) =>
+    api<PickRoute>(`/api/v1/picklists/${id}/optimize`, { method: "POST" }),
+  fromOrder: (orderId: string, body: { reference: string; assigned_to?: string; strategy?: string }) =>
+    api<PickListFromOrderResponse>(`/api/v1/picklists/from-order/${orderId}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+};
+
 export const inventory = {
   list: (params: { sku_id?: string; bin_id?: string } = {}) => {
     const q = new URLSearchParams();
