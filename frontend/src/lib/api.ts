@@ -531,6 +531,87 @@ export const slotting = {
     api<SlottingMove>(`/api/v1/slotting/moves/${id}/dismiss`, { method: "POST" }),
 };
 
+// ─── Yard ─────────────────────────────────────────────────────────────────
+export interface DockDoor extends Timestamped {
+  warehouse_id: string;
+  number: string;
+  kind: string;
+  status: string;
+}
+
+export interface Trailer extends Timestamped {
+  license_plate: string;
+  carrier: string | null;
+  kind: string;
+}
+
+export interface Appointment extends Timestamped {
+  trailer_id: string;
+  warehouse_id: string;
+  dock_door_id: string | null;
+  kind: string;
+  asn_id: string | null;
+  order_id: string | null;
+  scheduled_at: string;
+  priority: number;
+  status: string;
+  checked_in_at: string | null;
+  docked_at: string | null;
+  departed_at: string | null;
+  notes: string | null;
+}
+
+export interface YardSnapshot {
+  warehouse_id: string | null;
+  dock_doors: DockDoor[];
+  docks_available: number;
+  docks_occupied: number;
+  trailers_in_yard: number;
+  upcoming_today: number;
+  appointments_today: Appointment[];
+}
+
+export const yard = {
+  listDocks: (warehouseId?: string) =>
+    api<DockDoor[]>(
+      `/api/v1/dock-doors${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+  createDock: (body: { warehouse_id: string; number: string; kind?: string }) =>
+    api<DockDoor>("/api/v1/dock-doors", { method: "POST", body: JSON.stringify(body) }),
+  listTrailers: () => api<Trailer[]>("/api/v1/trailers"),
+  createTrailer: (body: { license_plate: string; carrier?: string; kind?: string }) =>
+    api<Trailer>("/api/v1/trailers", { method: "POST", body: JSON.stringify(body) }),
+  listAppointments: (params: { warehouse_id?: string; status_filter?: string } = {}) => {
+    const q = new URLSearchParams();
+    if (params.warehouse_id) q.set("warehouse_id", params.warehouse_id);
+    if (params.status_filter) q.set("status_filter", params.status_filter);
+    const qs = q.toString();
+    return api<Appointment[]>(`/api/v1/appointments${qs ? `?${qs}` : ""}`);
+  },
+  createAppointment: (body: {
+    trailer_id: string;
+    warehouse_id: string;
+    kind: "inbound" | "outbound";
+    scheduled_at: string;
+    asn_id?: string;
+    order_id?: string;
+    priority?: number;
+  }) => api<Appointment>("/api/v1/appointments", { method: "POST", body: JSON.stringify(body) }),
+  checkIn: (id: string) =>
+    api<Appointment>(`/api/v1/appointments/${id}/check-in`, { method: "POST" }),
+  assignDock: (id: string, dockDoorId?: string) =>
+    api<Appointment>(`/api/v1/appointments/${id}/assign-dock`, {
+      method: "POST",
+      body: JSON.stringify(dockDoorId ? { dock_door_id: dockDoorId } : {}),
+    }),
+  depart: (id: string) =>
+    api<Appointment>(`/api/v1/appointments/${id}/depart`, { method: "POST" }),
+  status: (warehouseId?: string) =>
+    api<YardSnapshot>(
+      `/api/v1/yard/status${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(
