@@ -12,6 +12,7 @@ from app.api.v1 import (
     orders,
     picking,
     receiving,
+    slotting,
     warehouses,
 )
 from app.core.config import settings
@@ -45,3 +46,4 @@ app.include_router(orders.router, prefix="/api/v1", tags=["orders"])
 app.include_router(picking.router, prefix="/api/v1", tags=["picking"])
 app.include_router(copilot.router, prefix="/api/v1", tags=["copilot"])
 app.include_router(labor.router, prefix="/api/v1", tags=["labor"])
+app.include_router(slotting.router, prefix="/api/v1", tags=["slotting"])

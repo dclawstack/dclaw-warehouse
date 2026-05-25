@@ -477,6 +477,60 @@ export const labor = {
     ),
 };
 
+// ─── Slotting ─────────────────────────────────────────────────────────────
+export interface ABCResult {
+  total_skus: number;
+  skus_classified: number;
+  a_count: number;
+  b_count: number;
+  c_count: number;
+  lookback_days: number;
+}
+
+export interface ABCDistribution {
+  a_count: number;
+  b_count: number;
+  c_count: number;
+  unclassified: number;
+}
+
+export interface SlottingMove extends Timestamped {
+  warehouse_id: string;
+  sku_id: string;
+  source_bin_id: string;
+  target_bin_id: string;
+  quantity: number;
+  status: string;
+  reason: string | null;
+  score: number;
+  applied_at: string | null;
+}
+
+export const slotting = {
+  analyze: (lookbackDays = 30) =>
+    api<ABCResult>("/api/v1/slotting/analyze", {
+      method: "POST",
+      body: JSON.stringify({ lookback_days: lookbackDays }),
+    }),
+  distribution: () => api<ABCDistribution>("/api/v1/slotting/distribution"),
+  suggest: (warehouseId: string, limit = 50) =>
+    api<SlottingMove[]>(
+      `/api/v1/slotting/suggest?warehouse_id=${warehouseId}&limit=${limit}`,
+      { method: "POST" },
+    ),
+  listMoves: (params: { warehouse_id?: string; status_filter?: string } = {}) => {
+    const q = new URLSearchParams();
+    if (params.warehouse_id) q.set("warehouse_id", params.warehouse_id);
+    if (params.status_filter) q.set("status_filter", params.status_filter);
+    const qs = q.toString();
+    return api<SlottingMove[]>(`/api/v1/slotting/moves${qs ? `?${qs}` : ""}`);
+  },
+  applyMove: (id: string) =>
+    api<SlottingMove>(`/api/v1/slotting/moves/${id}/apply`, { method: "POST" }),
+  dismissMove: (id: string) =>
+    api<SlottingMove>(`/api/v1/slotting/moves/${id}/dismiss`, { method: "POST" }),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(
