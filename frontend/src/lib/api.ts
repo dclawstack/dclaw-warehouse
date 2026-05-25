@@ -698,6 +698,67 @@ export const wcs = {
     }),
 };
 
+// ─── Voice picking ────────────────────────────────────────────────────────
+export interface VoiceSession extends Timestamped {
+  worker_code: string;
+  picklist_id: string;
+  language: string;
+  current_line_index: number;
+  status: string;
+  ended_at: string | null;
+}
+
+export interface VoiceInstruction {
+  session_id: string;
+  line_index: number;
+  picklist_line_id: string | null;
+  instruction_text: string;
+  expected_check_digit: string | null;
+  expected_quantity: number;
+  has_next: boolean;
+}
+
+export interface VoiceTurn extends Timestamped {
+  session_id: string;
+  picklist_line_id: string | null;
+  instruction_text: string;
+  expected_check_digit: string | null;
+  expected_quantity: number;
+  picker_said: string | null;
+  parsed_command: string | null;
+  parsed_quantity: number | null;
+  parsed_check_digit: string | null;
+  accepted: boolean;
+  rejection_reason: string | null;
+  responded_at: string | null;
+}
+
+export interface VoiceRespondResult {
+  turn: VoiceTurn;
+  next: VoiceInstruction | null;
+}
+
+export const voice = {
+  listSessions: (workerCode?: string) =>
+    api<VoiceSession[]>(
+      `/api/v1/voice/sessions${workerCode ? `?worker_code=${encodeURIComponent(workerCode)}` : ""}`,
+    ),
+  start: (body: { worker_code: string; picklist_id: string; language?: string }) =>
+    api<VoiceSession>("/api/v1/voice/sessions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  next: (id: string) => api<VoiceInstruction>(`/api/v1/voice/sessions/${id}/next`),
+  respond: (id: string, pickerSaid: string) =>
+    api<VoiceRespondResult>(`/api/v1/voice/sessions/${id}/respond`, {
+      method: "POST",
+      body: JSON.stringify({ picker_said: pickerSaid }),
+    }),
+  end: (id: string) =>
+    api<VoiceSession>(`/api/v1/voice/sessions/${id}/end`, { method: "POST" }),
+  turns: (id: string) => api<VoiceTurn[]>(`/api/v1/voice/sessions/${id}/turns`),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(
