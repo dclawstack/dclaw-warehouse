@@ -759,6 +759,90 @@ export const voice = {
   turns: (id: string) => api<VoiceTurn[]>(`/api/v1/voice/sessions/${id}/turns`),
 };
 
+// ─── Robotics ─────────────────────────────────────────────────────────────
+export interface Robot extends Timestamped {
+  warehouse_id: string;
+  code: string;
+  kind: string;
+  status: string;
+  battery_pct: number;
+  payload_capacity_kg: number;
+  current_bin_id: string | null;
+  last_seen_at: string | null;
+}
+
+export interface RobotTask extends Timestamped {
+  warehouse_id: string;
+  kind: string;
+  source_bin_id: string | null;
+  destination_bin_id: string | null;
+  sku_id: string | null;
+  quantity: number;
+  priority: number;
+  required_kind: string | null;
+  assigned_robot_id: string | null;
+  status: string;
+  error: string | null;
+  dispatched_at: string | null;
+  completed_at: string | null;
+}
+
+export interface FleetSnapshot {
+  warehouse_id: string | null;
+  robots: Robot[];
+  by_status: Record<string, number>;
+  avg_battery_pct: number;
+  queued_tasks: number;
+  in_flight_tasks: number;
+  completed_today: number;
+}
+
+export const robotics = {
+  listRobots: (warehouseId?: string) =>
+    api<Robot[]>(
+      `/api/v1/robots${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+  createRobot: (body: {
+    warehouse_id: string;
+    code: string;
+    kind: string;
+    payload_capacity_kg?: number;
+  }) => api<Robot>("/api/v1/robots", { method: "POST", body: JSON.stringify(body) }),
+  telemetry: (
+    id: string,
+    body: { battery_pct?: number; status?: string; current_bin_id?: string },
+  ) =>
+    api<Robot>(`/api/v1/robots/${id}/telemetry`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listTasks: (warehouseId?: string, limit = 100) => {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (warehouseId) q.set("warehouse_id", warehouseId);
+    return api<RobotTask[]>(`/api/v1/robot-tasks?${q.toString()}`);
+  },
+  createTask: (body: {
+    warehouse_id: string;
+    kind: "move" | "pick" | "putaway" | "charge";
+    source_bin_id?: string;
+    destination_bin_id?: string;
+    sku_id?: string;
+    quantity?: number;
+    priority?: number;
+    required_kind?: string;
+  }) =>
+    api<RobotTask>("/api/v1/robot-tasks", { method: "POST", body: JSON.stringify(body) }),
+  ack: (id: string, success = true, error?: string) =>
+    api<RobotTask>(`/api/v1/robot-tasks/${id}/ack`, {
+      method: "POST",
+      body: JSON.stringify({ success, error }),
+    }),
+  fleet: (warehouseId?: string) =>
+    api<FleetSnapshot>(
+      `/api/v1/robotics/fleet${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(

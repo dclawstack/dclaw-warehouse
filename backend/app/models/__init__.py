@@ -2,6 +2,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 from app.models.inventory import CycleCount, InventoryLevel
 from app.models.labor import Shift, Worker
 from app.models.slotting import SlottingMove
+from app.models.robotics import Robot, RobotTask
 from app.models.voice import VoiceSession, VoiceTurn
 from app.models.wcs import SortationRule, WCSCommand, WCSDevice, WCSEvent
 from app.models.yard import DockDoor, Trailer, YardAppointment
@@ -34,6 +35,8 @@ __all__ = [
     "SortationRule",
     "VoiceSession",
     "VoiceTurn",
+    "Robot",
+    "RobotTask",
     "ASN",
     "ASNLine",
     "Receipt",
