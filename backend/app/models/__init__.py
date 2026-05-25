@@ -2,6 +2,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 from app.models.inventory import CycleCount, InventoryLevel
 from app.models.labor import Shift, Worker
 from app.models.slotting import SlottingMove
+from app.models.yard import DockDoor, Trailer, YardAppointment
 from app.models.order import Order, OrderLine
 from app.models.picking import PickList, PickListLine
 from app.models.receiving import ASN, ASNLine, PutawayTask, Receipt, ReceiptLine
@@ -22,6 +23,9 @@ __all__ = [
     "Worker",
     "Shift",
     "SlottingMove",
+    "DockDoor",
+    "Trailer",
+    "YardAppointment",
     "ASN",
     "ASNLine",
     "Receipt",
