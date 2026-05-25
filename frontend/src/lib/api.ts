@@ -843,6 +843,99 @@ export const robotics = {
     ),
 };
 
+// ─── Packaging / dim weight ──────────────────────────────────────────────
+export interface CartonType extends Timestamped {
+  code: string;
+  name: string;
+  length_cm: number;
+  width_cm: number;
+  height_cm: number;
+  max_weight_g: number;
+  cost_cents: number;
+  is_active: boolean;
+}
+
+export interface PackageMeasurement extends Timestamped {
+  warehouse_id: string;
+  order_id: string | null;
+  carton_type_id: string | null;
+  length_cm: number;
+  width_cm: number;
+  height_cm: number;
+  actual_weight_g: number;
+  divisor: number;
+  dim_weight_g: number;
+  billable_weight_g: number;
+  captured_by: string | null;
+}
+
+export interface CartonSuggestion {
+  carton_type_id: string;
+  code: string;
+  name: string;
+  internal_volume_cm3: number;
+  max_weight_g: number;
+  dim_weight_g: number;
+  billable_weight_g: number;
+  cost_cents: number;
+  reason: string;
+}
+
+export interface OrderPackagingRequirements {
+  total_volume_cm3: number;
+  total_weight_g: number;
+  line_count: number;
+  unsized_skus: string[];
+}
+
+export interface SuggestCartonResponse {
+  requirements: OrderPackagingRequirements;
+  suggestions: CartonSuggestion[];
+}
+
+export const packaging = {
+  listCartons: (active?: boolean) =>
+    api<CartonType[]>(
+      `/api/v1/carton-types${active === undefined ? "" : `?active=${active}`}`,
+    ),
+  createCarton: (body: {
+    code: string;
+    name: string;
+    length_cm: number;
+    width_cm: number;
+    height_cm: number;
+    max_weight_g: number;
+    cost_cents?: number;
+  }) =>
+    api<CartonType>("/api/v1/carton-types", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  measure: (body: {
+    warehouse_id: string;
+    order_id?: string;
+    carton_type_id?: string;
+    length_cm: number;
+    width_cm: number;
+    height_cm: number;
+    actual_weight_g: number;
+    divisor?: number;
+  }) =>
+    api<PackageMeasurement>("/api/v1/packaging/measure", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  measurements: (orderId?: string) =>
+    api<PackageMeasurement[]>(
+      `/api/v1/packaging/measurements${orderId ? `?order_id=${orderId}` : ""}`,
+    ),
+  suggestCarton: (orderId: string, divisor = 5000) =>
+    api<SuggestCartonResponse>(
+      `/api/v1/packaging/suggest-carton?order_id=${orderId}&divisor=${divisor}`,
+      { method: "POST" },
+    ),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(
