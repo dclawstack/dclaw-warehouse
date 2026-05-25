@@ -399,6 +399,84 @@ export const inventory = {
     ),
 };
 
+// ─── Labor ────────────────────────────────────────────────────────────────
+export interface Worker extends Timestamped {
+  code: string;
+  name: string;
+  role: string;
+  hire_date: string | null;
+  hourly_rate_cents: number | null;
+  is_active: boolean;
+}
+
+export interface Shift extends Timestamped {
+  worker_id: string;
+  warehouse_id: string;
+  role: string;
+  scheduled_start: string;
+  scheduled_end: string;
+  actual_start: string | null;
+  actual_end: string | null;
+  status: string;
+  notes: string | null;
+}
+
+export interface WorkerProductivity {
+  worker_id: string;
+  code: string;
+  name: string;
+  role: string;
+  picks_completed: number;
+  units_picked: number;
+  putaway_completed: number;
+  units_put_away: number;
+  shift_hours: number;
+  units_per_hour: number;
+}
+
+export interface LaborForecast {
+  lookback_days: number;
+  days_with_data: number;
+  avg_daily_units: number;
+  forecast_next_day_units: number;
+  target_picks_per_worker_per_day: number;
+  required_workers: number;
+  scheduled_workers_today: number;
+  capacity_gap: number;
+}
+
+export const labor = {
+  listWorkers: (active?: boolean) =>
+    api<Worker[]>(`/api/v1/workers${active === undefined ? "" : `?active=${active}`}`),
+  createWorker: (body: { code: string; name: string; role?: string }) =>
+    api<Worker>("/api/v1/workers", { method: "POST", body: JSON.stringify(body) }),
+  listShifts: (params: { worker_id?: string; warehouse_id?: string; status_filter?: string } = {}) => {
+    const q = new URLSearchParams();
+    if (params.worker_id) q.set("worker_id", params.worker_id);
+    if (params.warehouse_id) q.set("warehouse_id", params.warehouse_id);
+    if (params.status_filter) q.set("status_filter", params.status_filter);
+    const qs = q.toString();
+    return api<Shift[]>(`/api/v1/shifts${qs ? `?${qs}` : ""}`);
+  },
+  createShift: (body: {
+    worker_id: string;
+    warehouse_id: string;
+    scheduled_start: string;
+    scheduled_end: string;
+    role?: string;
+  }) => api<Shift>("/api/v1/shifts", { method: "POST", body: JSON.stringify(body) }),
+  clockIn: (id: string) =>
+    api<Shift>(`/api/v1/shifts/${id}/clock-in`, { method: "POST", body: JSON.stringify({}) }),
+  clockOut: (id: string) =>
+    api<Shift>(`/api/v1/shifts/${id}/clock-out`, { method: "POST", body: JSON.stringify({}) }),
+  leaderboard: (days = 7) =>
+    api<WorkerProductivity[]>(`/api/v1/labor/leaderboard?days=${days}`),
+  forecast: (warehouseId?: string) =>
+    api<LaborForecast>(
+      `/api/v1/labor/forecast${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(
