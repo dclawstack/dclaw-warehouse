@@ -612,6 +612,92 @@ export const yard = {
     ),
 };
 
+// ─── WCS ──────────────────────────────────────────────────────────────────
+export interface WCSDevice extends Timestamped {
+  warehouse_id: string;
+  code: string;
+  kind: string;
+  status: string;
+  address: string | null;
+  lanes_count: number;
+}
+
+export interface WCSCommand extends Timestamped {
+  device_id: string;
+  kind: string;
+  payload: Record<string, unknown>;
+  status: string;
+  dispatched_at: string | null;
+  acknowledged_at: string | null;
+  error: string | null;
+}
+
+export interface WCSEvent extends Timestamped {
+  device_id: string;
+  kind: string;
+  payload: Record<string, unknown>;
+  occurred_at: string;
+}
+
+export interface SortationRule extends Timestamped {
+  device_id: string;
+  sku_id: string | null;
+  sku_code_pattern: string | null;
+  lane: number;
+  priority: number;
+}
+
+export const wcs = {
+  listDevices: (warehouseId?: string) =>
+    api<WCSDevice[]>(
+      `/api/v1/wcs/devices${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+  createDevice: (body: {
+    warehouse_id: string;
+    code: string;
+    kind: string;
+    address?: string;
+    lanes_count?: number;
+  }) => api<WCSDevice>("/api/v1/wcs/devices", { method: "POST", body: JSON.stringify(body) }),
+  queueCommand: (body: { device_id: string; kind: string; payload?: Record<string, unknown> }) =>
+    api<WCSCommand>("/api/v1/wcs/commands", { method: "POST", body: JSON.stringify(body) }),
+  listCommands: (deviceId?: string, limit = 50) => {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (deviceId) q.set("device_id", deviceId);
+    return api<WCSCommand[]>(`/api/v1/wcs/commands?${q.toString()}`);
+  },
+  ack: (id: string, success = true) =>
+    api<WCSCommand>(`/api/v1/wcs/commands/${id}/ack`, {
+      method: "POST",
+      body: JSON.stringify({ success }),
+    }),
+  listEvents: (deviceId?: string, limit = 100) => {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (deviceId) q.set("device_id", deviceId);
+    return api<WCSEvent[]>(`/api/v1/wcs/events?${q.toString()}`);
+  },
+  listRules: (deviceId?: string) =>
+    api<SortationRule[]>(
+      `/api/v1/wcs/sortation-rules${deviceId ? `?device_id=${deviceId}` : ""}`,
+    ),
+  createRule: (body: {
+    device_id: string;
+    lane: number;
+    priority?: number;
+    sku_id?: string;
+    sku_code_pattern?: string;
+  }) =>
+    api<SortationRule>("/api/v1/wcs/sortation-rules", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  sort: (body: { device_id: string; sku_id: string }) =>
+    api<{ device_id: string; sku_id: string; lane: number | null }>("/api/v1/wcs/sort", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(
