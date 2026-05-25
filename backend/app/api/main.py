@@ -10,6 +10,7 @@ from app.api.v1 import (
     inventory,
     labor,
     orders,
+    packaging,
     picking,
     receiving,
     robotics,
@@ -55,3 +56,4 @@ app.include_router(yard.router, prefix="/api/v1", tags=["yard"])
 app.include_router(wcs.router, prefix="/api/v1", tags=["wcs"])
 app.include_router(voice.router, prefix="/api/v1", tags=["voice"])
 app.include_router(robotics.router, prefix="/api/v1", tags=["robotics"])
+app.include_router(packaging.router, prefix="/api/v1", tags=["packaging"])

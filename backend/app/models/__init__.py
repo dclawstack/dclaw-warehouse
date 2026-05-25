@@ -2,6 +2,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 from app.models.inventory import CycleCount, InventoryLevel
 from app.models.labor import Shift, Worker
 from app.models.slotting import SlottingMove
+from app.models.packaging import CartonType, PackageMeasurement
 from app.models.robotics import Robot, RobotTask
 from app.models.voice import VoiceSession, VoiceTurn
 from app.models.wcs import SortationRule, WCSCommand, WCSDevice, WCSEvent
@@ -37,6 +38,8 @@ __all__ = [
     "VoiceTurn",
     "Robot",
     "RobotTask",
+    "CartonType",
+    "PackageMeasurement",
     "ASN",
     "ASNLine",
     "Receipt",
