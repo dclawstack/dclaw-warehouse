@@ -24,6 +24,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/dclaw_warehouse
       APP_ENV: production
+      ENABLE_DEMO_MODE: "true"
     ports:
       - "8138:8138"
     depends_on:

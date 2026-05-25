@@ -1,0 +1,132 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Database, Play, RefreshCw, Trash2 } from "lucide-react";
+import { demo, type DemoStatus } from "@/lib/api";
+
+export function DemoSection() {
+  const [status, setStatus] = useState<DemoStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function refresh() {
+    try {
+      setStatus(await demo.status());
+    } catch {
+      // Backend unreachable — leave status null which hides the section.
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  if (!status || status.enabled === false) return null;
+
+  async function handleSeed() {
+    setBusy(true);
+    setError(null);
+    try {
+      const s = await demo.seed();
+      setStatus(s);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Seed failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleReset() {
+    setBusy(true);
+    setError(null);
+    try {
+      const s = await demo.reset();
+      setStatus(s);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Reset failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="border-y border-indigo-100 bg-indigo-50/40">
+      <div className="mx-auto max-w-5xl px-6 py-16">
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+          <div>
+            <div className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700">
+              <Database className="h-3 w-3" /> Try the demo
+            </div>
+            <h2 className="mt-3 text-3xl font-bold text-slate-900">
+              Spin up a sample warehouse in one click.
+            </h2>
+            <p className="mt-3 max-w-2xl text-slate-600">
+              Seed a complete dataset — warehouse, zones, bins, SKUs, inventory,
+              an open ASN with putaway tasks, three orders in mixed states, a
+              picklist with an optimized route, workers, robots, carton types,
+              and a dock appointment. Everything is prefixed{" "}
+              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs text-indigo-700">
+                DEMO-
+              </code>{" "}
+              so Reset cleans up only what was seeded — your real data stays put.
+            </p>
+            {status.seeded && (
+              <p className="mt-3 text-sm text-slate-700">
+                <strong>Seeded:</strong>{" "}
+                {Object.entries(status.counts)
+                  .map(([k, v]) => `${v} ${k}`)
+                  .join(" · ")}
+              </p>
+            )}
+            {error && (
+              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                {error}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+            {!status.seeded ? (
+              <button
+                type="button"
+                onClick={handleSeed}
+                disabled={busy}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow hover:bg-indigo-700 disabled:opacity-50"
+              >
+                <Play className="h-4 w-4" />
+                {busy ? "Seeding…" : "Seed demo data"}
+              </button>
+            ) : (
+              <>
+                <a
+                  href="/dashboard"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow hover:bg-indigo-700"
+                >
+                  Open the dashboard →
+                </a>
+                <button
+                  type="button"
+                  onClick={handleSeed}
+                  disabled={busy}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {busy ? "Re-seeding…" : "Re-seed"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={busy}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Clear demo data
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

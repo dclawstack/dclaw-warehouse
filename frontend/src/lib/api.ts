@@ -936,6 +936,20 @@ export const packaging = {
     ),
 };
 
+// ─── Demo / landing seed ──────────────────────────────────────────────────
+export interface DemoStatus {
+  enabled: boolean;
+  seeded: boolean;
+  warehouse_id: string | null;
+  counts: { skus?: number; orders?: number; workers?: number; picklists?: number };
+}
+
+export const demo = {
+  status: () => api<DemoStatus>("/api/v1/demo/status"),
+  seed: () => api<DemoStatus>("/api/v1/demo/seed", { method: "POST" }),
+  reset: () => api<DemoStatus>("/api/v1/demo/reset", { method: "DELETE" }),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(
