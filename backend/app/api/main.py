@@ -13,6 +13,7 @@ from app.api.v1 import (
     picking,
     receiving,
     slotting,
+    voice,
     warehouses,
     wcs,
     yard,
@@ -51,3 +52,4 @@ app.include_router(labor.router, prefix="/api/v1", tags=["labor"])
 app.include_router(slotting.router, prefix="/api/v1", tags=["slotting"])
 app.include_router(yard.router, prefix="/api/v1", tags=["yard"])
 app.include_router(wcs.router, prefix="/api/v1", tags=["wcs"])
+app.include_router(voice.router, prefix="/api/v1", tags=["voice"])
