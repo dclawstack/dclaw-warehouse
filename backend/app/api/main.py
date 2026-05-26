@@ -14,6 +14,7 @@ from app.api.v1 import (
     packaging,
     picking,
     receiving,
+    returns,
     robotics,
     slotting,
     voice,
@@ -59,3 +60,4 @@ app.include_router(voice.router, prefix="/api/v1", tags=["voice"])
 app.include_router(robotics.router, prefix="/api/v1", tags=["robotics"])
 app.include_router(packaging.router, prefix="/api/v1", tags=["packaging"])
 app.include_router(demo.router, prefix="/api/v1", tags=["demo"])
+app.include_router(returns.router, prefix="/api/v1", tags=["returns"])

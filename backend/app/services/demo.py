@@ -33,6 +33,7 @@ from app.models.order import Order, OrderLine
 from app.models.packaging import CartonType
 from app.models.picking import PickList, PickListLine
 from app.models.receiving import ASN, ASNLine, PutawayTask, Receipt, ReceiptLine
+from app.models.returns import Return, ReturnLine
 from app.models.sku import SKU, Lot
 from app.models.slotting import SlottingMove
 from app.models.warehouse import Bin, Warehouse, Zone
@@ -68,6 +69,9 @@ async def gather_status(db: AsyncSession, *, enabled: bool) -> DemoStatus:
         ),
         "picklists": len(
             (await db.execute(select(PickList.id).where(PickList.warehouse_id == wh.id))).all()
+        ),
+        "returns": len(
+            (await db.execute(select(Return.id).where(Return.warehouse_id == wh.id))).all()
         ),
     }
     return DemoStatus(enabled=enabled, seeded=True, warehouse_id=str(wh.id), counts=counts)
@@ -284,6 +288,25 @@ async def seed_demo(db: AsyncSession) -> DemoStatus:
                    length_cm=60, width_cm=45, height_cm=30,
                    max_weight_g=25000, cost_cents=280),
     ])
+
+    # ── A return ready to be inspected ──────────────────────────────────
+    rtn = Return(
+        reference="DEMO-RTN-001",
+        warehouse_id=wh.id,
+        order_id=order_done.id,
+        customer_name="Dave's Depot",
+        customer_notes="One crate arrived dented — picture attached.",
+    )
+    rtn.lines.append(
+        ReturnLine(
+            sku_id=skus[3].id,
+            order_line_id=order_done.lines[0].id,
+            quantity=1,
+            return_reason="damaged",
+            condition_reported="damaged",
+        )
+    )
+    db.add(rtn)
 
     # ── Yard: 2 docks, 1 trailer, 1 inbound appointment ─────────────────
     d1 = DockDoor(warehouse_id=wh.id, number="D-1", kind="inbound")
