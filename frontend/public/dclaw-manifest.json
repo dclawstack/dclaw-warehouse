@@ -1,0 +1,32 @@
+{
+  "app_id": "warehouse",
+  "name": "DClaw Warehouse",
+  "description": "AI-first warehouse management system: directed putaway, optimized pick routes, voice picking, robotics dispatch, and an AI copilot wired into live operations state.",
+  "tagline": "Warehouse automation",
+  "version": "0.1.0",
+  "category": "logistics",
+  "icon": "/icons/warehouse.svg",
+  "color": "#6366F1",
+  "entrypoint": "/",
+  "api_base": "https://warehouse.dclawstack.io",
+  "permissions": [
+    "read:warehouses",
+    "write:warehouses",
+    "read:inventory",
+    "write:inventory",
+    "read:orders",
+    "write:orders",
+    "read:picklists",
+    "write:picklists",
+    "read:receipts",
+    "write:receipts",
+    "read:workers",
+    "write:workers",
+    "read:robots",
+    "write:robots",
+    "read:wcs",
+    "write:wcs"
+  ],
+  "requires_auth": true,
+  "billing_plan": "free"
+}
