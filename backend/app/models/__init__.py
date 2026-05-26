@@ -4,6 +4,7 @@ from app.models.labor import Shift, Worker
 from app.models.slotting import SlottingMove
 from app.models.packaging import CartonType, PackageMeasurement
 from app.models.returns import Return, ReturnLine
+from app.models.user import User
 from app.models.robotics import Robot, RobotTask
 from app.models.voice import VoiceSession, VoiceTurn
 from app.models.wcs import SortationRule, WCSCommand, WCSDevice, WCSEvent
@@ -43,6 +44,7 @@ __all__ = [
     "PackageMeasurement",
     "Return",
     "ReturnLine",
+    "User",
     "ASN",
     "ASNLine",
     "Receipt",

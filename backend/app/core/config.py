@@ -11,6 +11,14 @@ class Settings(BaseSettings):
 
     secret_key: str = "change-me-in-production"
     access_token_expire_minutes: int = 60
+    jwt_algorithm: str = "HS256"
+
+    # Demo user (created by /demo/seed; surfaced in seed response so the
+    # landing-page demo flow can auto-log-in).
+    demo_user_email: str = "demo@dclawstack.io"
+    demo_user_password: str = "DemoPass123!"
+    demo_user_name: str = "Demo Operator"
+    demo_user_role: str = "manager"
 
     # ── Demo mode (landing page seed / reset endpoints) ───────────────
     enable_demo_mode: bool = False

@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,19 +22,16 @@ def _require_enabled() -> None:
 async def demo_status(db: AsyncSession = Depends(get_db)) -> dict:
     """Probe — returns enabled:false (200) when the flag is off so the
     landing page can hide the section quietly instead of erroring."""
-    snap = await gather_status(db, enabled=settings.enable_demo_mode)
-    return snap.__dict__
+    return asdict(await gather_status(db, enabled=settings.enable_demo_mode))
 
 
 @router.post("/demo/seed")
 async def demo_seed(db: AsyncSession = Depends(get_db)) -> dict:
     _require_enabled()
-    snap = await seed_demo(db)
-    return snap.__dict__
+    return asdict(await seed_demo(db))
 
 
 @router.delete("/demo/reset")
 async def demo_reset(db: AsyncSession = Depends(get_db)) -> dict:
     _require_enabled()
-    snap = await reset_demo(db)
-    return snap.__dict__
+    return asdict(await reset_demo(db))

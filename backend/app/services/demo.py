@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.models.inventory import CycleCount, InventoryLevel
 from app.models.labor import Shift, Worker
 from app.models.order import Order, OrderLine
@@ -36,11 +37,21 @@ from app.models.receiving import ASN, ASNLine, PutawayTask, Receipt, ReceiptLine
 from app.models.returns import Return, ReturnLine
 from app.models.sku import SKU, Lot
 from app.models.slotting import SlottingMove
+from app.models.user import User
 from app.models.warehouse import Bin, Warehouse, Zone
 from app.models.yard import DockDoor, Trailer, YardAppointment
+from app.services.auth import hash_password
 
 DEMO_PREFIX = "DEMO-"
 DEMO_WAREHOUSE_CODE = "DEMO-WH"
+
+
+@dataclass
+class DemoCredentials:
+    email: str
+    password: str
+    name: str
+    role: str
 
 
 @dataclass
@@ -49,6 +60,7 @@ class DemoStatus:
     seeded: bool
     warehouse_id: str | None
     counts: dict[str, int]
+    credentials: DemoCredentials | None = None
 
 
 async def gather_status(db: AsyncSession, *, enabled: bool) -> DemoStatus:
@@ -81,6 +93,16 @@ async def seed_demo(db: AsyncSession) -> DemoStatus:
     """Idempotent: if a DEMO warehouse already exists, wipe + reseed."""
     await reset_demo(db)
     now = datetime.now(timezone.utc)
+
+    # ── Demo user (so the landing can auto-log-in) ──────────────────────
+    db.add(
+        User(
+            email=settings.demo_user_email.lower(),
+            password_hash=hash_password(settings.demo_user_password),
+            name=settings.demo_user_name,
+            role=settings.demo_user_role,
+        )
+    )
 
     # ── Warehouse + zones + bins ────────────────────────────────────────
     wh = Warehouse(
@@ -330,7 +352,14 @@ async def seed_demo(db: AsyncSession) -> DemoStatus:
     )
 
     await db.commit()
-    return await gather_status(db, enabled=True)
+    snap = await gather_status(db, enabled=True)
+    snap.credentials = DemoCredentials(
+        email=settings.demo_user_email,
+        password=settings.demo_user_password,
+        name=settings.demo_user_name,
+        role=settings.demo_user_role,
+    )
+    return snap
 
 
 async def reset_demo(db: AsyncSession) -> DemoStatus:
@@ -360,5 +389,8 @@ async def reset_demo(db: AsyncSession) -> DemoStatus:
     await db.execute(delete(Worker).where(Worker.code.like(f"{DEMO_PREFIX}%")))
     await db.execute(delete(CartonType).where(CartonType.code.like(f"{DEMO_PREFIX}%")))
     await db.execute(delete(Trailer).where(Trailer.license_plate.like(f"{DEMO_PREFIX}%")))
+    await db.execute(
+        delete(User).where(User.email == settings.demo_user_email.lower())
+    )
     await db.commit()
     return await gather_status(db, enabled=True)

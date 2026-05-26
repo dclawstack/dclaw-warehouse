@@ -1,5 +1,22 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
+const TOKEN_KEY = "dclaw_warehouse_token";
+
+export const tokenStore = {
+  get(): string | null {
+    if (typeof window === "undefined") return null;
+    return window.localStorage.getItem(TOKEN_KEY);
+  },
+  set(token: string) {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(TOKEN_KEY, token);
+  },
+  clear() {
+    if (typeof window === "undefined") return;
+    window.localStorage.removeItem(TOKEN_KEY);
+  },
+};
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -10,14 +27,21 @@ export class ApiError extends Error {
 
 async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
-  const response = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      ...options?.headers,
-    },
-    ...options,
-  });
+  const token = tokenStore.get();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options?.headers as Record<string, string> | undefined),
+  };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const response = await fetch(url, { ...options, headers });
   if (response.status === 204) return undefined as unknown as T;
+  if (response.status === 401) {
+    tokenStore.clear();
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+      window.location.href = `/login?from=${encodeURIComponent(window.location.pathname)}`;
+    }
+    throw new ApiError("Unauthorized", 401);
+  }
   if (!response.ok) {
     const error = await response.text();
     throw new ApiError(`API error ${response.status}: ${error}`, response.status);
@@ -26,6 +50,37 @@ async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = fetchJson;
+
+// ─── Auth ─────────────────────────────────────────────────────────────────
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
+}
+
+export const auth = {
+  register: (body: { email: string; password: string; name: string; role?: string }) =>
+    api<TokenResponse>("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  login: (email: string, password: string) =>
+    api<TokenResponse>("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => api<AuthUser>("/api/v1/auth/me"),
+};
 
 // ─── Domain types ─────────────────────────────────────────────────────────
 export interface Timestamped {
@@ -937,11 +992,25 @@ export const packaging = {
 };
 
 // ─── Demo / landing seed ──────────────────────────────────────────────────
+export interface DemoCredentials {
+  email: string;
+  password: string;
+  name: string;
+  role: string;
+}
+
 export interface DemoStatus {
   enabled: boolean;
   seeded: boolean;
   warehouse_id: string | null;
-  counts: { skus?: number; orders?: number; workers?: number; picklists?: number };
+  counts: {
+    skus?: number;
+    orders?: number;
+    workers?: number;
+    picklists?: number;
+    returns?: number;
+  };
+  credentials: DemoCredentials | null;
 }
 
 export const demo = {
