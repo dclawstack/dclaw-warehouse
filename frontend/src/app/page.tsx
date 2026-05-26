@@ -31,88 +31,88 @@ const NAV_LINKS = [
   { href: "/packaging", label: "Packaging" },
 ];
 
-const FEATURES_P0 = [
+const FEATURES_CORE = [
   {
     icon: Sparkles,
     title: "AI Warehouse Copilot",
     body:
-      "Floating chat available on every page. Pulls a live snapshot of open orders, low stock and in-flight picklists, then answers in structured JSON with up to 3 actionable next steps. OpenRouter (Kimi K2.5) primary with Ollama fallback.",
+      "Floating chat on every page. Pulls a live snapshot of open orders, low stock and in-flight picklists, then answers with up to three concrete next actions. OpenRouter (Kimi K2.5) with local Ollama fallback.",
     href: "/dashboard",
   },
   {
     icon: RouteIcon,
-    title: "Intelligent Pick Routing",
+    title: "Intelligent pick routing",
     body:
-      "Multi-start nearest-neighbour + 2-opt path optimization. Bin (aisle/rack/shelf) coordinates with weighted Manhattan distance — aisle changes cost 10× shelf moves. One click to auto-build an optimized picklist from an order with FEFO inventory allocation.",
-    href: "/picklists/00000000-0000-0000-0000-000000000000",
+      "Optimized pick paths over your real bin layout — aisle moves cost 10× shelf moves, and the optimizer escapes greedy traps with multi-start nearest-neighbour + 2-opt. One click to auto-build a picklist from an order with FEFO inventory allocation.",
+    href: "/dashboard",
   },
   {
     icon: PackageCheck,
-    title: "Receiving & Directed Putaway",
+    title: "Receiving & directed putaway",
     body:
-      "Suggester scores candidate bins by SKU consolidation, zone-kind fit, capacity headroom and velocity-class affinity. Detects cross-dock opportunities automatically — if an open order needs the inbound SKU, it routes to a staging bin instead of storage.",
+      "Scores candidate bins by SKU consolidation, zone fit, capacity headroom and velocity class. Detects cross-dock opportunities automatically — if an open order needs the inbound SKU, it routes to staging instead of storage.",
     href: "/receiving",
   },
   {
     icon: TrendingUp,
-    title: "Live Inventory Visibility",
+    title: "Live inventory dashboard",
     body:
-      "Real-time dashboard auto-refreshing every 10 s. KPI tiles for inbound, outbound, inventory totals and alerts; per-zone fill ratios; top SKUs and low-stock surface. Built-in cycle counts with variance tracking and apply/dismiss workflow.",
+      "Real-time KPI tiles for inbound, outbound, inventory and alerts. Auto-refreshes every 10 s with per-zone fill ratios, top SKUs and low-stock surface. Cycle counts with variance tracking and one-tap apply/dismiss.",
     href: "/dashboard",
   },
 ];
 
-const FEATURES_P1 = [
+const FEATURES_OPTIMIZE = [
   {
     icon: Users,
-    title: "Labor Management",
+    title: "Labor management",
     body:
       "Productivity leaderboard from completed picks + putaway joined to shift hours. 7-day moving-average demand forecast with required-workers and capacity-gap vs. today's roster. Clock-in / clock-out lifecycle.",
     href: "/labor",
   },
   {
     icon: Layers,
-    title: "Slotting Optimization",
+    title: "Slotting optimization",
     body:
-      "ABC velocity classification (top 20 / 30 / 50 by pick volume). Re-slotting suggestions penalise A items at the back and C items at the front, find better-fitting bins with capacity headroom, persist as moves you can Apply (which transfers stock) or Dismiss.",
+      "ABC velocity classification (top 20 / 30 / 50 by pick volume). Suggests moves to put fast SKUs near the pick face and slow SKUs in deep storage. Apply transfers stock between bins; dismiss leaves it alone.",
     href: "/slotting",
   },
   {
     icon: Truck,
-    title: "Yard Management",
+    title: "Yard management",
     body:
-      "Track trailers, dock doors and appointments. Auto-assign picks the lowest-numbered available dock matching the appointment kind (inbound/outbound). Lifecycle: scheduled → checked-in → at-dock → departed, with the dock freed on depart.",
+      "Track trailers, dock doors and appointments. Auto-assign picks the lowest-numbered available dock matching the appointment kind. Lifecycle: scheduled → checked-in → at-dock → departed, with the dock freed on depart.",
     href: "/yard",
   },
   {
     icon: Radio,
-    title: "WCS Integration",
+    title: "WCS integration",
     body:
-      "Hardware-agnostic driver protocol with a logging stub default and ack-loop closure via webhook events. Sortation rules with exact-SKU match beating SQL-LIKE pattern fallback. Commands track queued → dispatched → acknowledged / failed states.",
+      "Hardware-agnostic driver protocol with a logging stub default and ack-loop closure via webhook events. Sortation rules — exact SKU match beats LIKE-pattern fallback. Commands track queued → dispatched → acknowledged.",
     href: "/wcs",
   },
 ];
 
-const FEATURES_P2 = [
+const FEATURES_AUTOMATE = [
   {
     icon: Headphones,
-    title: "Voice Picking",
+    title: "Voice picking",
     body:
-      "Hands-free picker workflow in EN / ES / FR / DE. Per-language instruction templates plus a parser that extracts the command + quantity + check digit from transcribed replies, then advances the session through the picklist.",
+      "Hands-free picker workflow in EN / ES / FR / DE. Per-language instruction templates plus a parser that extracts the command, quantity and check digit from transcribed replies, then advances the session through the picklist.",
     href: "/voice",
   },
   {
     icon: Bot,
-    title: "Robotics",
+    title: "Robotics fleet",
     body:
-      "AMR / AGV / arm / drone fleet with a weighted allocator — required-kind, idle status, battery threshold, shared-aisle bonus — and side-effect-aware completion: move transfers inventory; pick / putaway are one-sided; charge flips status. Telemetry updates battery + location + last-seen.",
+      "AMR / AGV / arm / drone fleet with a weighted allocator — required kind, idle status, battery threshold, shared-aisle bonus. Side-effect-aware completion: move transfers inventory, pick / putaway are one-sided, charge flips status.",
     href: "/robotics",
   },
   {
     icon: Box,
-    title: "Dimensional Weight",
+    title: "Dimensional weight",
     body:
-      "Industry-standard dim-weight math (cm³ per kg). Suggester aggregates an order's total volume + weight from SKU catalog dimensions, filters cartons that fit volume + max-weight, ranks by billable weight then cost.",
+      "Industry-standard dim-weight math (cm³ per kg). Suggester aggregates an order's total volume and weight from the catalog, filters cartons that fit, ranks by billable weight then cost.",
     href: "/packaging",
   },
 ];
@@ -197,20 +197,20 @@ export default function Home() {
 
       {/* ── Feature sections ─────────────────────────────────────────── */}
       <FeatureBlock
-        eyebrow="P0 — demo-ready core"
-        title="Everything you need to run picks today."
-        items={FEATURES_P0}
+        eyebrow="Run the floor"
+        title="Everything you need to ship orders today."
+        items={FEATURES_CORE}
       />
       <FeatureBlock
-        eyebrow="P1 — platform depth"
-        title="Operate at scale, not just at the prototype."
-        items={FEATURES_P1}
+        eyebrow="Optimize at scale"
+        title="Push more throughput from the same square footage."
+        items={FEATURES_OPTIMIZE}
         background="bg-slate-50"
       />
       <FeatureBlock
-        eyebrow="P2 — vertical reach"
+        eyebrow="Automate the floor"
         title="From hands-free pickers to autonomous fleets."
-        items={FEATURES_P2}
+        items={FEATURES_AUTOMATE}
       />
 
       {/* ── Stack ────────────────────────────────────────────────────── */}
