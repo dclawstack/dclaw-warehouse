@@ -9,7 +9,7 @@ import {
   Terminal,
   Trash2,
 } from "lucide-react";
-import { demo, type DemoStatus } from "@/lib/api";
+import { auth, demo, tokenStore, type DemoStatus } from "@/lib/api";
 
 type Phase = "loading" | "ready" | "unavailable";
 
@@ -41,6 +41,11 @@ export function DemoSection() {
     try {
       const s = await demo.seed();
       setStatus(s);
+      // Auto-log-in as the demo user the seed just created.
+      if (s.credentials) {
+        const r = await auth.login(s.credentials.email, s.credentials.password);
+        tokenStore.set(r.access_token);
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Seed failed");
     } finally {
@@ -54,6 +59,7 @@ export function DemoSection() {
     try {
       const s = await demo.reset();
       setStatus(s);
+      tokenStore.clear();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Reset failed");
     } finally {
@@ -84,12 +90,26 @@ export function DemoSection() {
             </p>
 
             {phase === "ready" && status?.seeded && (
-              <p className="mt-3 text-sm text-slate-700">
-                <strong>Seeded:</strong>{" "}
-                {Object.entries(status.counts)
-                  .map(([k, v]) => `${v} ${k}`)
-                  .join(" · ")}
-              </p>
+              <>
+                <p className="mt-3 text-sm text-slate-700">
+                  <strong>Seeded:</strong>{" "}
+                  {Object.entries(status.counts)
+                    .map(([k, v]) => `${v} ${k}`)
+                    .join(" · ")}
+                </p>
+                {status.credentials && (
+                  <p className="mt-2 text-xs text-slate-600">
+                    Signed in as{" "}
+                    <code className="rounded bg-white px-1.5 py-0.5 font-mono text-indigo-700">
+                      {status.credentials.email}
+                    </code>{" "}
+                    / password{" "}
+                    <code className="rounded bg-white px-1.5 py-0.5 font-mono text-indigo-700">
+                      {status.credentials.password}
+                    </code>
+                  </p>
+                )}
+              </>
             )}
 
             {phase === "unavailable" && (
