@@ -26,12 +26,12 @@ services:
       APP_ENV: production
       ENABLE_DEMO_MODE: "true"
     ports:
-      - "8138:8138"
+      - "18112:18112"
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8138/health/')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:18112/health/')"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -41,15 +41,15 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:8138
+        NEXT_PUBLIC_API_URL: http://localhost:18112
     environment:
-      PORT: 3052
+      PORT: 3042
     ports:
-      - "3052:3052"
+      - "3042:3042"
     depends_on:
       - backend
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3052/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3042/"]
       interval: 30s
       timeout: 5s
       retries: 3

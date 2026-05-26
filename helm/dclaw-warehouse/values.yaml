@@ -7,7 +7,7 @@ image:
 
 service:
   type: ClusterIP
-  port: 8138
+  port: 18112
 
 ingress:
   enabled: true
