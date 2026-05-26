@@ -950,6 +950,93 @@ export const demo = {
   reset: () => api<DemoStatus>("/api/v1/demo/reset", { method: "DELETE" }),
 };
 
+// ─── Returns ──────────────────────────────────────────────────────────────
+export interface ReturnLine extends Timestamped {
+  return_id: string;
+  order_line_id: string | null;
+  sku_id: string;
+  quantity: number;
+  return_reason: string;
+  condition_reported: string | null;
+  condition_assessed: string | null;
+  disposition: string | null;
+  restock_bin_id: string | null;
+  notes: string | null;
+  applied_at: string | null;
+}
+
+export interface ReturnDoc extends Timestamped {
+  reference: string;
+  warehouse_id: string;
+  order_id: string | null;
+  customer_name: string | null;
+  customer_notes: string | null;
+  status: string;
+  applied_at: string | null;
+  lines: ReturnLine[];
+}
+
+export interface ReturnsStats {
+  total_lines: number;
+  total_units: number;
+  by_disposition: Record<string, number>;
+  restock_units: number;
+  restock_rate: number;
+  top_reasons: { reason: string; count: number }[];
+}
+
+export const returns = {
+  list: (statusFilter?: string) =>
+    api<ReturnDoc[]>(
+      `/api/v1/returns${statusFilter ? `?status_filter=${statusFilter}` : ""}`,
+    ),
+  get: (id: string) => api<ReturnDoc>(`/api/v1/returns/${id}`),
+  create: (body: {
+    reference: string;
+    warehouse_id: string;
+    order_id?: string;
+    customer_name?: string;
+    customer_notes?: string;
+    lines: {
+      sku_id: string;
+      quantity: number;
+      return_reason?: string;
+      condition_reported?: string;
+    }[];
+  }) =>
+    api<ReturnDoc>("/api/v1/returns", { method: "POST", body: JSON.stringify(body) }),
+  inspect: (
+    id: string,
+    lines: {
+      line_id: string;
+      condition_assessed: string;
+      disposition?: string;
+      restock_bin_id?: string;
+      notes?: string;
+    }[],
+  ) =>
+    api<ReturnDoc>(`/api/v1/returns/${id}/inspect`, {
+      method: "POST",
+      body: JSON.stringify({ lines }),
+    }),
+  apply: (id: string) =>
+    api<{
+      return_id: string;
+      status: string;
+      restocked_units: number;
+      lines_skipped: number;
+    }>(`/api/v1/returns/${id}/apply`, { method: "POST" }),
+  suggestDisposition: (condition: string | null, reason: string) =>
+    api<{ disposition: string }>("/api/v1/returns/suggest-disposition", {
+      method: "POST",
+      body: JSON.stringify({ condition, reason }),
+    }),
+  stats: (warehouseId?: string) =>
+    api<ReturnsStats>(
+      `/api/v1/returns/stats/summary${warehouseId ? `?warehouse_id=${warehouseId}` : ""}`,
+    ),
+};
+
 export const cycleCounts = {
   list: (statusFilter?: string) =>
     api<CycleCount[]>(

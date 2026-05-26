@@ -10,6 +10,7 @@ import {
   Layers,
   PackageCheck,
   Radio,
+  RotateCcw,
   Route as RouteIcon,
   Sparkles,
   Truck,
@@ -29,6 +30,7 @@ const NAV_LINKS = [
   { href: "/robotics", label: "Robotics" },
   { href: "/voice", label: "Voice" },
   { href: "/packaging", label: "Packaging" },
+  { href: "/returns", label: "Returns" },
 ];
 
 const FEATURES_CORE = [
@@ -114,6 +116,13 @@ const FEATURES_AUTOMATE = [
     body:
       "Industry-standard dim-weight math (cm³ per kg). Suggester aggregates an order's total volume and weight from the catalog, filters cartons that fit, ranks by billable weight then cost.",
     href: "/packaging",
+  },
+  {
+    icon: RotateCcw,
+    title: "Returns processing",
+    body:
+      "Inspect, sort, restock or dispose. Rule-based disposition suggester decides between restock / repair / dispose / donate from the inspector's condition assessment and the customer's reason; apply auto-increments inventory for restocks and tracks the rest as a write-off.",
+    href: "/returns",
   },
 ];
 
