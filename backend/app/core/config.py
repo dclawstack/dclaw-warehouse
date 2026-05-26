@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production"
     access_token_expire_minutes: int = 60
 
+    # ── Demo mode (landing page seed / reset endpoints) ───────────────
+    enable_demo_mode: bool = False
+
     # ── AI Copilot ────────────────────────────────────────────────────
     openrouter_api_key: str | None = None
     openrouter_model: str = "moonshotai/kimi-k2"

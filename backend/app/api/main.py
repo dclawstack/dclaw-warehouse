@@ -7,6 +7,7 @@ from app.api.routes import health
 from app.api.v1 import (
     catalog,
     copilot,
+    demo,
     inventory,
     labor,
     orders,
@@ -57,3 +58,4 @@ app.include_router(wcs.router, prefix="/api/v1", tags=["wcs"])
 app.include_router(voice.router, prefix="/api/v1", tags=["voice"])
 app.include_router(robotics.router, prefix="/api/v1", tags=["robotics"])
 app.include_router(packaging.router, prefix="/api/v1", tags=["packaging"])
+app.include_router(demo.router, prefix="/api/v1", tags=["demo"])
