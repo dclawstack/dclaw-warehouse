@@ -127,7 +127,7 @@ export function DemoSection() {
                   <code>
 {`git clone https://github.com/dclawstack/dclaw-warehouse
 cd dclaw-warehouse
-docker compose up   # frontend on :3042, API on :18112`}
+docker compose up   # frontend on :3052, API on :8138`}
                   </code>
                 </pre>
                 <p className="mt-3 text-xs text-slate-500">

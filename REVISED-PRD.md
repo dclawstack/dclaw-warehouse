@@ -25,8 +25,8 @@ status: Future
 | **Tagline** | Warehouse automation |
 | **Color** | #6366F1 |
 | **Phase** | Future |
-| **Port (Frontend Dev)** | 3042 (TBD — assign before build) |
-| **Port (Backend Dev)** | 18112 (TBD — assign before build) |
+| **Port (Frontend Dev)** | 3052 |
+| **Port (Backend Dev)** | 8138 |
 | **Maturity Tier** | 🟡 Tier 2 — Partial |
 
 ---
