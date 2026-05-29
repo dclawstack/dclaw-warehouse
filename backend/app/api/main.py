@@ -24,11 +24,15 @@ from app.api.v1 import (
     yard,
 )
 from app.core.config import settings
+from app.core.database import init_db
 from app.services.auth import get_current_user
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Create any missing tables on startup so a freshly-provisioned database
+    # is usable without a separate migration step.
+    await init_db()
     yield
 
 
