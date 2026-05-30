@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Bot, Send, X, Sparkles } from "lucide-react";
 import { copilot, type CopilotSuggestion } from "@/lib/api";
+
+const HIDE_ON = ["/", "/login"];
 
 interface Turn {
   role: "user" | "assistant";
@@ -12,6 +15,7 @@ interface Turn {
 }
 
 export function FloatingCopilot() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -22,6 +26,8 @@ export function FloatingCopilot() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [turns, pending]);
+
+  if (HIDE_ON.includes(pathname)) return null;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();

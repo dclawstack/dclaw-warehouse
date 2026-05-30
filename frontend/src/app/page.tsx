@@ -21,16 +21,11 @@ import {
 import { DemoSection } from "@/components/landing/demo-section";
 
 const NAV_LINKS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/receiving", label: "Receiving" },
-  { href: "/labor", label: "Labor" },
-  { href: "/yard", label: "Yard" },
-  { href: "/slotting", label: "Slotting" },
-  { href: "/wcs", label: "WCS" },
-  { href: "/robotics", label: "Robotics" },
-  { href: "/voice", label: "Voice" },
-  { href: "/packaging", label: "Packaging" },
-  { href: "/returns", label: "Returns" },
+  { href: "#features", label: "Features" },
+  { href: "#optimize", label: "Optimize" },
+  { href: "#automate", label: "Automate" },
+  { href: "#stack", label: "Stack" },
+  { href: "#demo", label: "Demo" },
 ];
 
 const FEATURES_CORE = [
@@ -181,7 +176,9 @@ export default function Home() {
       </section>
 
       {/* ── Demo section (auto-hides if backend disables it) ─────────── */}
-      <DemoSection />
+      <div id="demo" className="scroll-mt-20">
+        <DemoSection />
+      </div>
 
       {/* ── Problem / why ────────────────────────────────────────────── */}
       <section className="mx-auto max-w-6xl px-6 py-24">
@@ -206,24 +203,30 @@ export default function Home() {
 
       {/* ── Feature sections ─────────────────────────────────────────── */}
       <FeatureBlock
+        id="features"
         eyebrow="Run the floor"
         title="Everything you need to ship orders today."
         items={FEATURES_CORE}
       />
       <FeatureBlock
+        id="optimize"
         eyebrow="Optimize at scale"
         title="Push more throughput from the same square footage."
         items={FEATURES_OPTIMIZE}
         background="bg-slate-50"
       />
       <FeatureBlock
+        id="automate"
         eyebrow="Automate the floor"
         title="From hands-free pickers to autonomous fleets."
         items={FEATURES_AUTOMATE}
       />
 
       {/* ── Stack ────────────────────────────────────────────────────── */}
-      <section className="border-y border-slate-200 bg-slate-900 text-slate-100">
+      <section
+        id="stack"
+        className="scroll-mt-20 border-y border-slate-200 bg-slate-900 text-slate-100"
+      >
         <div className="mx-auto max-w-6xl px-6 py-20">
           <div className="grid gap-12 lg:grid-cols-[1fr_2fr]">
             <div>
@@ -360,11 +363,13 @@ function Pain({ title, body }: { title: string; body: string }) {
 }
 
 function FeatureBlock({
+  id,
   eyebrow,
   title,
   items,
   background = "bg-white",
 }: {
+  id?: string;
   eyebrow: string;
   title: string;
   items: {
@@ -376,7 +381,7 @@ function FeatureBlock({
   background?: string;
 }) {
   return (
-    <section className={`${background} border-t border-slate-200`}>
+    <section id={id} className={`scroll-mt-20 ${background} border-t border-slate-200`}>
       <div className="mx-auto max-w-6xl px-6 py-24">
         <div className="mb-12 max-w-2xl">
           <div className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700">
