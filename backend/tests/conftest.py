@@ -8,6 +8,7 @@ from sqlalchemy.pool import NullPool
 
 from app.api.main import app
 from app.core.database import get_db
+from app.core.rate_limit import login_rate_limiter
 from app.models.base import Base
 from app.models.user import User
 from app.services.auth import get_current_user
@@ -47,6 +48,9 @@ app.dependency_overrides[get_current_user] = _fake_authenticated_user
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
+    # Login limiter is process-global state; reset it so failures from one
+    # test don't bleed into the next.
+    login_rate_limiter.clear()
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
