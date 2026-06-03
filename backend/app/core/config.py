@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     jwt_algorithm: str = "HS256"
 
+    # ── Login brute-force protection ──────────────────────────────────
+    # Per-client failed-login budget within a sliding window; once exceeded,
+    # further login attempts are throttled (429) until failures age out.
+    login_rate_limit_attempts: int = 5
+    login_rate_limit_window_seconds: int = 300
+
     # Demo user (created by /demo/seed; surfaced in seed response so the
     # landing-page demo flow can auto-log-in).
     demo_user_email: str = "demo@dclawstack.io"
